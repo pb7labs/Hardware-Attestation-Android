@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Architecture Guide: Android Key Attestation & POST Authorization</title>
+    <style>
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #011627;
+            --border: #30363d;
+            --accent: #58a6ff;
+            --accent-green: #3fb950;
+            --accent-purple: #bc8cff;
+            --accent-orange: #d29922;
+            --accent-red: #f85149;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --text-heading: #f0f6fc;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            margin: 0;
+            padding: 24px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* HEADER */
+        header {
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: var(--text-heading);
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+        }
+
+        .badge-bar {
+            display: flex;
+            gap: 12px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            background: #21262d;
+            border: 1px solid var(--border);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            color: var(--accent);
+        }
+
+        /* NAVIGATION TABS */
+        .tab-nav {
+            display: flex;
+            gap: 10px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            padding: 12px 18px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn:hover { color: var(--text-main); }
+        .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            color: var(--text-heading);
+            margin-top: 0;
+            margin-bottom: 16px;
+        }
+
+        /* STEPPER STYLING */
+        .stepper-nav {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .step-pill {
+            background: #21262d;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            flex: 1;
+            min-width: 160px;
+            text-align: center;
+        }
+
+        .step-pill.active {
+            background: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+        }
+
+        /* VISUAL DUMP BOXES */
+        .visual-box {
+            background: #0d1117;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 16px;
+            margin-top: 12px;
+        }
+
+        .visual-box-header {
+            font-weight: bold;
+            color: var(--accent-orange);
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .code-container {
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 16px;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 0.88rem;
+            overflow-x: auto;
+            color: #d6deeb;
+            margin-top: 10px;
+        }
+
+        .highlight-green { color: var(--accent-green); font-weight: bold; }
+        .highlight-purple { color: var(--accent-purple); font-weight: bold; }
+        .highlight-orange { color: var(--accent-orange); font-weight: bold; }
+        .highlight-blue { color: var(--accent); font-weight: bold; }
+
+        /* SIMULATOR STYLING */
+        .sim-container {
+            display design: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 800px) { .sim-container { grid-template-columns: 1fr; } }
+
+        .sim-btn {
+            background: #21262d;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 12px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+            margin-bottom: 10px;
+            text-align: left;
+            transition: all 0.2s ease;
+        }
+
+        .sim-btn:hover { border-color: var(--accent); background: #30363d; }
+
+        .sim-terminal {
+            background: #050505;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 14px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            min-height: 320px;
+            max-height: 420px;
+            overflow-y: auto;
+        }
+
+        .term-line { margin-bottom: 4px; }
+        .term-info { color: var(--accent); }
+        .term-success { color: var(--accent-green); }
+        .term-error { color: var(--accent-red); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>📖 Architecture & Verification Guide: Android Key Attestation</h1>
+        <div class="subtitle">An interactive, example-driven walkthrough explaining certificate structures, hardware key creation, and POST API verification.</div>
+        <div class="badge-bar">
+            <span class="badge">Hardware Root of Trust (TEE/StrongBox)</span>
+            <span class="badge">No User Login Required</span>
+            <span class="badge">Zero DB Server Storage</span>
+            <span class="badge">Java 17 Spring Boot Backend</span>
+        </div>
+    </header>
+
+    <!-- TABS -->
+    <div class="tab-nav">
+        <button class="tab-btn active" onclick="switchTab('overview')">1. Architecture Problem & Solution</button>
+        <button class="tab-btn" onclick="switchTab('sequence')">2. Step-by-Step Flow with Concrete Examples</button>
+        <button class="tab-btn" onclick="switchTab('crypto')">3. Certificate Chain & Hash Verification Deep-Dive</button>
+        <button class="tab-btn" onclick="switchTab('simulator')">4. Interactive Attack & Verification Simulator</button>
+    </div>
+
+    <!-- TAB 1: OVERVIEW -->
+    <div id="tab-overview" class="tab-content active">
+        <div class="card">
+            <h2 class="card-title">💡 The Problem & Solution Statement</h2>
+            <p>In many Android applications, the app needs to send POST requests to a backend server, but <strong>the app does not support user login or sign-in credentials</strong>.</p>
+            <p><strong>The Threat:</strong> An attacker can reverse engineer your APK, copy the API endpoint URL, and send automated fake/spam POST requests using Postman, Python scripts, or curl.</p>
+            <p><strong>The Solution:</strong> Authorize API requests based on <strong>Hardware Integrity & App Authenticity</strong>. The phone's security hardware chip (`AndroidKeyStore`) generates a key pair, attaches an Attestation Certificate Chain signed by Google, and signs every request payload. The server verifies this signature without needing user login accounts!</p>
+        </div>
+
+        <div class="card">
+            <h2 class="card-title">🛡️ Why BOTH Attestation-Token AND Payload Signature (X-Signature) Are Required</h2>
+            <p>A fundamental security question developers ask is: <em>"If we already have a valid Attestation-Token from registration, why do we still need to sign the POST payload?"</em></p>
+
+            <div class="visual-box">
+                <div class="visual-box-header">1. Attestation-Token (Authorizes the APP)</div>
+                <p>Proves to the server: <span class="highlight-green">"This Public Key belongs to an authentic Android app running on genuine hardware."</span></p>
+                <p>⚠️ <strong>The Limitation:</strong> If you only check the token without signing payloads, an attacker who intercepts your network traffic can copy your token string and attach it to <strong>FAKE / SPAM POST requests</strong> from Postman or cURL!</p>
+            </div>
+
+            <div class="visual-box">
+                <div class="visual-box-header">2. Payload Signature / X-Signature (Authorizes the DATA)</div>
+                <p>Proves to the server: <span class="highlight-green">"This specific POST request body was generated and approved RIGHT NOW by the phone holding the Private Key, and has NOT been modified by an attacker."</span></p>
+                <p>✅ <strong>Complete Protection:</strong> Even if an attacker steals the token, they CANNOT generate a valid <code>X-Signature</code> for a modified body because they lack the Private Key locked inside the phone's hardware enclave!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: STEP-BY-STEP FLOW WITH EXAMPLES -->
+    <div id="tab-sequence" class="tab-content">
+        <div class="card">
+            <h2 class="card-title">🔄 Step-by-Step Execution Protocol (Click Each Step Below)</h2>
+
+            <div class="stepper-nav">
+                <button class="step-pill active" onclick="setStep(1)">Step 1: Challenge Nonce</button>
+                <button class="step-pill" onclick="setStep(2)">Step 2: Hardware Key & Cert Chain</button>
+                <button class="step-pill" onclick="setStep(3)">Step 3: Cert Chain Verification & Token Issue</button>
+                <button class="step-pill" onclick="setStep(4)">Step 4: Signed POST Payload Submission</button>
+                <button class="step-pill" onclick="setStep(5)">Step 5: Server Payload Signature Check</button>
+            </div>
+
+            <div id="step-detail-container">
+                <!-- Dynamically populated via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: CRYPTO DEEP DIVE -->
+    <div id="tab-crypto" class="tab-content">
+        <div class="card">
+            <h2 class="card-title">🔍 Which Certificate Hash is Verified Against What?</h2>
+            <p>The Certificate Chain sent by the Android app contains 3 X.509 certificates. The server verifies signatures <strong>from the Leaf Cert all the way up to Google's Master Root Certificate</strong>:</p>
+
+            <div class="visual-box">
+                <div class="visual-box-header">1. Verification Step 1: Leaf Certificate Signature Verification</div>
+                <p>The server calls <code>leafCert.verify(intermediatePublicKey)</code>:</p>
+                <ul>
+                    <li><span class="highlight-purple">Leaf Cert Data Hash</span> = <code>SHA256(LeafCert.Data)</code></li>
+                    <li><span class="highlight-purple">Decrypted Signature</span> = <code>Decrypt(LeafCert.Signature, IntermediatePublicKey)</code></li>
+                    <li><strong>Check:</strong> Does Data Hash == Decrypted Signature Hash? ➡️ <span class="highlight-green">YES! Proves Leaf Cert was issued by Intermediate CA.</span></li>
+                </ul>
+            </div>
+
+            <div class="visual-box">
+                <div class="visual-box-header">2. Verification Step 2: Intermediate Certificate Signature Verification</div>
+                <p>The server calls <code>intermediateCert.verify(googleRootPublicKey)</code>:</p>
+                <ul>
+                    <li><span class="highlight-purple">Intermediate Data Hash</span> = <code>SHA256(IntermediateCert.Data)</code></li>
+                    <li><span class="highlight-purple">Decrypted Signature</span> = <code>Decrypt(IntermediateCert.Signature, GoogleRootPublicKey)</code></li>
+                    <li><strong>Check:</strong> Does Data Hash == Decrypted Signature Hash? ➡️ <span class="highlight-green">YES! Proves Intermediate CA was issued by Google Root.</span></li>
+                </ul>
+            </div>
+
+            <div class="visual-box">
+                <div class="visual-box-header">3. Verification Step 3: Google Root Certificate Check</div>
+                <p>The server verifies that the top-level Certificate matches Google's official root certificate: <code>Google Hardware Attestation Root CA</code> (Subject: <code>CN=Google Root CA, O=Google LLC</code>).</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: INTERACTIVE SIMULATOR -->
+    <div id="tab-simulator" class="tab-content">
+        <div class="card">
+            <h2 class="card-title">🧪 Interactive Request & Attack Simulator</h2>
+            <p>Select any scenario below to simulate the server verification pipeline with live logs:</p>
+
+            <div class="sim-container">
+                <div>
+                    <button class="sim-btn" onclick="runSim('valid')">✅ 1. Test Valid Signed POST Request</button>
+                    <button class="sim-btn" onclick="runSim('tampered')">❌ 2. Test Attack: Modified Payload Body</button>
+                    <button class="sim-btn" onclick="runSim('expired')">❌ 3. Test Attack: Expired Timestamp (>60s)</button>
+                    <button class="sim-btn" onclick="runSim('replay')">❌ 4. Test Attack: Replayed Nonce</button>
+                    <button class="sim-btn" onclick="runSim('bad-token')">❌ 5. Test Attack: Forged Attestation Token</button>
+                </div>
+
+                <div>
+                    <div style="font-weight:bold; font-size:0.85rem; color:var(--text-muted); margin-bottom:6px;">Server Log Output:</div>
+                    <div class="sim-terminal" id="term-log">
+                        <div class="term-line term-info">Click any test scenario on the left to simulate server execution...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+        event.target.classList.add('active');
+        document.getElementById('tab-' + tabId).classList.add('active');
+    }
+
+    const stepExamples = {
+        1: {
+            title: "Step 1: Get Dynamic Challenge Nonce",
+            where: "Client (App) calls Backend API",
+            desc: "Before generating a key, the app requests a dynamic, one-time random challenge string from the backend server to prevent replay attacks.",
+            example: `// 1. Client sends GET Request:
+GET /api/v1/attestation/challenge HTTP/1.1
+Host: api.yourdomain.com
+
+// 2. Server generates and returns:
+HTTP/1.1 200 OK
+{
+  "challenge": "CHALLENGE_9a8b7c6d5e4f3a2b1c0d"
+}`
+        },
+        2: {
+            title: "Step 2: Hardware Key & Certificate Chain Generation",
+            where: "Generated INSIDE Phone Hardware (TEE / StrongBox Enclave)",
+            desc: "The app software ONLY requests key creation. The Phone's Security Chip generates the EC KeyPair and embeds device metadata inside an X.509 Certificate Chain signed by Google.",
+            example: `// --- SAMPLE X.509 ATTESTATION LEAF CERTIFICATE STRUCTURE ---
+[1] Leaf Certificate (Phone Security Hardware):
+  ├── Subject: CN=Android Hardware Attestation Key
+  ├── Public Key (EC secp256r1): 04:a8:f3:9e:11:c4:d8:a2... (256-bit Public Key)
+  └── ASN.1 Extension [OID 1.3.6.1.4.1.11129.2.1.17]:
+        ├── Security Level: 1 (TEE - Hardware Enclave)
+        ├── Attestation Challenge: "CHALLENGE_9a8b7c6d5e4f3a2b1c0d"
+        └── Package Name: "com.pbseventechnologies.plusup"
+
+// --- THE 3-LEVEL CERTIFICATE CHAIN ---
+[1] Leaf Cert ──(signed by)──► [2] Intermediate Cert ──(signed by)──► [3] Google Root CA`
+        },
+        3: {
+            title: "Step 3: Server Cert Chain Verification & Stateless Token Issue",
+            where: "Backend Server (AttestationVerificationService.java)",
+            desc: "The server verifies Google's Root CA signature, verifies package name 'com.pbseventechnologies.plusup', extracts the Public Key, and issues a server-signed Attestation Token (ZERO DB storage!).",
+            example: `// 1. App sends POST Registration:
+POST /api/v1/attestation/register HTTP/1.1
+{
+  "challenge": "CHALLENGE_9a8b7c6d5e4f3a2b1c0d",
+  "certificateChain": [
+    "-----BEGIN CERTIFICATE-----\nMIIB... (Leaf Cert)\n-----END CERTIFICATE-----",
+    "-----BEGIN CERTIFICATE-----\nMIIB... (Intermediate Cert)\n-----END CERTIFICATE-----",
+    "-----BEGIN CERTIFICATE-----\nMIIB... (Google Root Cert)\n-----END CERTIFICATE-----"
+  ]
+}
+
+// 2. Server verifies cert chain & issues Token:
+HTTP/1.1 200 OK
+{
+  "status": "SUCCESS",
+  "attestationToken": "eyJwdWIiOiIwNGE4ZjM5Z...11YyIsImV4cCI6MTcxMjUwMDAwMDAwMH0.HMAC_SIGNATURE_BYTES"
+}`
+        },
+        4: {
+            title: "Step 4: Signed POST Request Submission",
+            where: "Client App (KeyAttestationManager.kt & AttestationRepository.kt)",
+            desc: "For every POST API call, the app signs 'Timestamp + Nonce + PayloadBody' using the hardware Private Key (which never leaves the phone).",
+            example: `// 1. Data to sign:
+CanonicalData = "1711900123000|c7a81b92-3d7f-4122-901b|{\"content\":\"Device Status Normal\"}"
+
+// 2. Hardware Enclave signs CanonicalData using Private Key:
+Signature = SHA256withECDSA(CanonicalData, PrivateKey) -> "MEQCID82Jkz1a9f..."
+
+// 3. App transmits HTTP POST:
+POST /api/v1/post/secure-submit HTTP/1.1
+X-Attestation-Token: eyJwdWIiOiIwNGE4ZjM5Z...11YyIsImV4cCI6MTcxMjUwMDAwMDAwMH0.HMAC_SIGNATURE_BYTES
+X-Timestamp: 1711900123000
+X-Nonce: c7a81b92-3d7f-4122-901b
+X-Signature: MEQCID82Jkz1a9f...
+Content-Type: application/json
+
+{"content":"Device Status Normal"}`
+        },
+        5: {
+            title: "Step 5: Server Signature & Integrity Check",
+            where: "Backend Server (SecurePostController.java)",
+            desc: "The server unpacks the Token using SERVER_SECRET to get the Public Key, checks timestamp drift (<60s), checks anti-replay nonces, and verifies the ECDSA payload signature.",
+            example: `// Server Execution Pipeline:
+1. PublicKey = serverSecret.unpackAndVerify(X-Attestation-Token);
+2. check(abs(currentTime - X-Timestamp) <= 60000); // Max 60s skew
+3. check(usedNonces.add(X-Nonce));                // Anti-replay
+4. Signature.verify(X-Signature, CanonicalData, PublicKey);
+
+--> RESPONSE 200 OK:
+{
+  "status": "SUCCESS",
+  "message": "Stateless Request Authenticated & Verified (Zero DB Storage)",
+  "verifiedTimestamp": 1711900123050
+}`
+        }
+    };
+
+    function setStep(stepNum) {
+        document.querySelectorAll('.step-pill').forEach((pill, idx) => {
+            pill.classList.toggle('active', idx === (stepNum - 1));
+        });
+
+        const step = stepExamples[stepNum];
+        document.getElementById('step-detail-container').innerHTML = `
+            <h3 style="color:var(--accent); margin-top:0;">${step.title}</h3>
+            <div style="font-size:0.85rem; color:var(--accent-orange); font-weight:bold; margin-bottom:8px;">LOCATION: ${step.where}</div>
+            <p>${step.desc}</p>
+            <div class="code-container"><pre>${escapeHtml(step.example)}</pre></div>
+        `;
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function runSim(type) {
+        const term = document.getElementById('term-log');
+        term.innerHTML = '';
+
+        function appendLog(msg, cssClass) {
+            term.innerHTML += `<div class="term-line ${cssClass}">[${new Date().toLocaleTimeString()}] ${msg}</div>`;
+            term.scrollTop = term.scrollHeight;
+        }
+
+        appendLog("=== [POST /api/v1/post/secure-submit] Incoming Request ===", "term-info");
+        appendLog("Header X-Attestation-Token: eyJwdWIiOiIwNGE4ZjM5Z...HMAC", "term-info");
+
+        setTimeout(() => {
+            if (type === 'bad-token') {
+                appendLog("--> Step 1 Error: Token HMAC signature mismatch! Server secret check failed.", "term-error");
+                appendLog("=== REJECTED 401 Unauthorized: Invalid Attestation Token ===", "term-error");
+                return;
+            }
+            appendLog("--> Step 1: Token HMAC verified. Public Key (04:a8:f3...) extracted from token.", "term-success");
+
+            setTimeout(() => {
+                if (type === 'expired') {
+                    appendLog("--> Step 2 Error: Timestamp check failed! Skew: 120,000ms (Max allowed: 60,000ms).", "term-error");
+                    appendLog("=== REJECTED 401 Unauthorized: Request timestamp expired ===", "term-error");
+                    return;
+                }
+                appendLog("--> Step 2: Timestamp check passed (skew: 140ms).", "term-success");
+
+                setTimeout(() => {
+                    if (type === 'replay') {
+                        appendLog("--> Step 3 Error: Nonce 'c7a81b92...' was already used!", "term-error");
+                        appendLog("=== REJECTED 401 Unauthorized: Replay attack detected ===", "term-error");
+                        return;
+                    }
+                    appendLog("--> Step 3: Anti-replay nonce check passed.", "term-success");
+
+                    setTimeout(() => {
+                        if (type === 'tampered') {
+                            appendLog("--> Step 4 Error: ECDSA signature.verify() returned FALSE! Payload was modified.", "term-error");
+                            appendLog("=== REJECTED 401 Unauthorized: Cryptographic signature verification failed ===", "term-error");
+                            return;
+                        }
+                        appendLog("--> Step 4: SHA256withECDSA signature verified successfully!", "term-success");
+                        appendLog("=== SUCCESS 200 OK: Request Authenticated & Processed ===", "term-success");
+                    }, 250);
+                }, 250);
+            }, 250);
+        }, 250);
+    }
+
+    // Initialize step 1
+    setStep(1);
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+*.iml
+.gradle
+/local.properties
+/.idea/
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+.artifacts/
+backend-poc/.gradle/
+backend-poc/build/
+backend-poc/.idea/
