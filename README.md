@@ -2,6 +2,8 @@
 
 An end-to-end Proof of Concept (POC) demonstrating how to secure and authorize **POST APIs without requiring user sign-in / login** in Android applications.
 
+> 🌐 **Live Interactive Visualizer**: [Click here to view the Interactive Guide & Attack Simulator](https://htmlpreview.github.io/?https://github.com/pb7labs/Hardware-Attestation-Android/blob/main/poc-interactive.html)
+
 By leveraging **Android Hardware Key Attestation** (`AndroidKeyStore`) and a **Stateless Token Architecture**, the server cryptographically verifies that POST request payloads originate from an authentic build of your app running on genuine Android hardware—**without requiring user accounts or storing key state on the server**.
 
 ---
